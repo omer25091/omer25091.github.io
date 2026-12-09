@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MM shoping — Pi Marketplace</title>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f3f4f6; color: #1f2937; padding-bottom: 50px; }
+    header {
+      background: linear-gradient(135deg, #5b21b6, #7c3aed);
+      color: #fff;
+      text-align: center;
+      padding: 26px 16px;
+    }
+    header h1 { font-size: 2rem; font-weight: 800; letter-spacing: 0.5px; }
+    header p { margin-top: 6px; font-size: 0.92rem; opacity: 0.92; }
+    .container { max-width: 640px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .wallet-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .wallet-status { font-size: 1rem; font-weight: 700; color: #374151; }
+    .btn {
+      display: inline-block;
+      background: #6d28d9;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+    }
+    .btn:active { opacity: 0.9; }
+    .btn-sm { width: auto; padding: 9px 14px; font-size: 0.88rem; }
+    .btn-seller { background: #1d4ed8; margin-bottom: 12px; }
+    .btn-order { background: #0f5132; margin-top: 10px; }
+    .btn-clear { background: #dc2626; margin-top: 8px; font-size: 0.88rem; padding: 9px 14px; }
+    .btn-del { background: #fee2e2; color: #b91c1c; margin-top: 8px; font-size: 0.82rem; padding: 7px 10px; }
+
+    /* Seller Form */
+    .seller-form { display: none; border-top: 1px solid #e5e7eb; padding-top: 14px; margin-top: 10px; }
+    .seller-form.open { display: block; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.86rem; font-weight: 700; margin-bottom: 5px; color: #374151; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .photo-btns { display: flex; gap: 10px; }
+    .photo-btn {
+      flex: 1;
+      background: #f3f4f6;
+      border: 1.5px dashed #7c3aed;
+      color: #5b21b6;
+      padding: 11px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      text-align: center;
+      cursor: pointer;
+    }
+    .preview-box { margin-top: 10px; text-align: center; display: none; }
+    .preview-box img { max-width: 100%; max-height: 200px; border-radius: 10px; border: 1px solid #e5e7eb; }
+
+    /* Category Filter */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+    .filter-chip {
+      background: #fff;
+      border: 1px solid #d1d5db;
+      color: #374151;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .filter-chip.active { background: #6d28d9; color: #fff; border-color: #6d28d9; }
+
+    /* Product Cards */
+    .product-img {
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      background: #f9fafb;
+    }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .badge {
+      display: inline-block;
+      background: #ede9fe;
+      color: #5b21b6;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .spec-badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .product-title { font-size: 1.18rem; font-weight: 800; margin-bottom: 5px; color: #111827; }
+    .product-desc { font-size: 0.9rem; color: #4b5563; line-height: 1.4; margin-bottom: 10px; }
+    .product-price { font-size: 1.25rem; font-weight: 800; color: #5b21b6; margin-bottom: 12px; }
+
+    /* Cart */
+    .cart-title { font-size: 1.22rem; font-weight: 800; margin-bottom: 8px; }
+    .cart-items { font-size: 0.9rem; color: #4b5563; margin-bottom: 10px; line-height: 1.45; }
+    .cart-total { font-size: 1.25rem; font-weight: 800; color: #5b21b6; margin-bottom: 8px; }
+    .order-msg { margin-top: 10px; font-size: 0.88rem; font-weight: 600; color: #0f5132; line-height: 1.4; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>MM shoping</h1>
+    <p>Groceries, Electronics, Phones, Vehicles &amp; Everyday Goods on Pi</p>
+  </header>
+
+  <div class="container">
+    <!-- Pi Wallet Connection -->
+    <div class="card wallet-bar">
+      <div id="walletStatus" class="wallet-status">Wallet: Not Connected</div>
+      <button class="btn btn-sm" onclick="connectPiWallet()">Connect Pi Wallet</button>
+    </div>
+
+    <!-- Seller Panel: Add New Product -->
+    <div class="card">
+      <button class="btn btn-seller" onclick="toggleSellerForm()">+ Add New Product (Seller)</button>
+      <div id="sellerForm" class="seller-form">
+        <div class="form-group">
+          <label>Product Photo (Camera or Gallery)</label>
+          <div class="photo-btns">
+            <label class="photo-btn">
+              📷 Take Photo
+              <input type="file" accept="image/*" capture="environment" style="display:none" onchange="handleImageUpload(event)">
+            </label>
+            <label class="photo-btn">
+              🖼️ From Gallery
+              <input type="file" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+            </label>
+          </div>
+          <div id="previewBox" class="preview-box">
+            <img id="imgPreview" src="" alt="Preview" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Product Name *</label>
+          <input type="text" id="pName" placeholder="e.g. Cooking Oil, iPhone 13, Toyota Corolla..." />
+        </div>
+
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="pCategory">
+            <option value="Groceries">Groceries</option>
+            <option value="Electronics & Phones">Electronics &amp; Phones</option>
+            <option value="Vehicles & Motors">Vehicles &amp; Motors</option>
+            <option value="Household">Household</option>
+            <option value="Personal Care">Personal Care</option>
+            <option value="Beverages">Beverages</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Weight / Liters / Capacity / Specs *</label>
+          <input type="text" id="pSpec" placeholder="e.g. 2 Liters, 5 kg, 128GB / 8GB RAM, 2018 Automatic..." />
+        </div>
+
+        <div class="form-group">
+          <label>Price in Pi *</label>
+          <input type="number" id="pPrice" step="0.01" min="0.01" placeholder="e.g. 3.5" />
+        </div>
+
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="pDesc" rows="2" placeholder="Short details about condition, brand, or delivery..."></textarea>
+        </div>
+
+        <button class="btn" onclick="saveNewProduct()">Save &amp; Publish Product</button>
+        <div id="sellerMsg" class="order-msg"></div>
+      </div>
+    </div>
+
+    <!-- Category Filter -->
+    <div id="filterBar" class="filter-bar"></div>
+
+    <!-- Product List -->
+    <div id="productList"></div>
+
+    <!-- Shopping Cart -->
+    <div class="card">
+      <div id="cartTitle" class="cart-title">Shopping Cart (0 items)</div>
+      <div id="cartItems" class="cart-items">Your cart is empty.</div>
+      <div id="cartTotal" class="cart-total">Total: 0.00 Pi</div>
+      <button class="btn btn-order" onclick="proceedToOrder()">Proceed to Order</button>
+      <button class="btn btn-clear" onclick="clearCart()">Clear Cart</button>
+      <div id="orderMsg" class="order-msg"></div>
+    </div>
+  </div>
+
+  <script>
+    const defaultProducts = [
+      { id: 1, category: "Groceries", name: "Cooking Oil", spec: "2 Liters", desc: "Pure vegetable cooking oil for daily family meals.", price: 3.5, image: "" },
+      { id: 2, category: "Groceries", name: "White Sugar", spec: "2 kg", desc: "Fine refined white sugar for tea and household use.", price: 2.5, image: "" },
+      { id: 3, category: "Groceries", name: "Spaghetti Pasta", spec: "500 g", desc: "Quality durum wheat spaghetti, quick and easy to cook.", price: 1.5, image: "" },
+      { id: 4, category: "Beverages", name: "Soft Drinks & Juices", spec: "1.5 Liters", desc: "Refreshing carbonated drinks and assorted fruit juices.", price: 1.0, image: "" },
+      { id: 5, category: "Household", name: "Washing & Bathing Soap", spec: "1 kg Pack", desc: "Multi-purpose laundry bar soap and gentle bathing soap.", price: 1.2, image: "" },
+      { id: 6, category: "Personal Care", name: "Softcare Sanitary Pads", spec: "1 Pack (10 Pads)", desc: "Soft, comfortable, and reliable daily protection.", price: 1.8, image: "" },
+      { id: 7, category: "Electronics & Phones", name: "Smartphone & Accessories", spec: "128GB Storage / 8GB RAM", desc: "Quality smartphone, fast charger, and earphones.", price: 45.0, image: "" },
+      { id: 8, category: "Vehicles & Motors", name: "Used Compact Car", spec: "1.5L Petrol / Automatic", desc: "Well-maintained vehicle in good running condition.", price: 1200.0, image: "" }
+    ];
+
+    let products = JSON.parse(localStorage.getItem("mm_shoping_products")) || defaultProducts;
+    let cart = [];
+    let selectedCategory = "All";
+    let uploadedImageBase64 = "";
+
+    function saveProductsToStorage() {
+      try {
+        localStorage.setItem("mm_shoping_products", JSON.stringify(products));
+      } catch (e) {
+        alert("Storage full! Please remove some old products with large photos.");
+      }
+    }
+
+    function toggleSellerForm() {
+      document.getElementById("sellerForm").classList.toggle("open");
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          const maxWidth = 600;
+          const scale = Math.min(1, maxWidth / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          uploadedImageBase64 = canvas.toDataURL("image/jpeg", 0.72);
+          document.getElementById("imgPreview").src = uploadedImageBase64;
+          document.getElementById("previewBox").style.display = "block";
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveNewProduct() {
+      const name = document.getElementById("pName").value.trim();
+      const category = document.getElementById("pCategory").value;
+      const spec = document.getElementById("pSpec").value.trim();
+      const price = parseFloat(document.getElementById("pPrice").value);
+      const desc = document.getElementById("pDesc").value.trim() || "Available now in MM shoping.";
+      const msgEl = document.getElementById("sellerMsg");
+
+      if (!name || !spec || isNaN(price) || price <= 0) {
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "Please fill in Product Name, Weight/Capacity, and a valid Pi Price.";
+        return;
+      }
+
+      const newItem = {
+        id: Date.now(),
+        category,
+        name,
+        spec,
+        desc,
+        price,
+        image: uploadedImageBase64
+      };
+
+      products.unshift(newItem);
+      saveProductsToStorage();
+
+      // Reset form
+      document.getElementById("pName").value = "";
+      document.getElementById("pSpec").value = "";
+      document.getElementById("pPrice").value = "";
+      document.getElementById("pDesc").value = "";
+      uploadedImageBase64 = "";
+      document.getElementById("previewBox").style.display = "none";
+
+      msgEl.style.color = "#0f5132";
+      msgEl.textContent = `✓ "${name}" added to your shop!`;
+      selectedCategory = "All";
+      renderFilters();
+      renderProducts();
+    }
+
+    function deleteProduct(id) {
+      if (confirm("Remove this product from your shop?")) {
+        products = products.filter(p => p.id !== id);
+        saveProductsToStorage();
+        renderFilters();
+        renderProducts();
+      }
+    }
+
+    function renderFilters() {
+      const categories = ["All", "Groceries", "Electronics & Phones", "Vehicles & Motors", "Household", "Personal Care", "Beverages", "Other"];
+      const filterBar = document.getElementById("filterBar");
+      filterBar.innerHTML = categories.map(cat => `
+        <button class="filter-chip ${selectedCategory === cat ? "active" : ""}" onclick="setCategory('${cat}')">${cat}</button>
+      `).join("");
+    }
+
+    function setCategory(cat) {
+      selectedCategory = cat;
+      renderFilters();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const list = document.getElementById("productList");
+      const filtered = selectedCategory === "All"
+        ? products
+        : products.filter(p => p.category === selectedCategory);
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="card"><p style="color:#6b7280;text-align:center;">No products in this category yet. Click "+ Add New Product" above to add one.</p></div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(p => `
+        <div class="card">
+          ${p.image ? `<img class="product-img" src="${p.image}" alt="${p.name}" />` : ""}
+          <div class="meta-row">
+            <span class="badge">${p.category}</span>
+            ${p.spec ? `<span class="spec-badge">${p.spec}</span>` : ""}
+          </div>
+          <div class="product-title">${p.name}</div>
+          <div class="product-desc">${p.desc}</div>
+          <div class="product-price">${p.price} Pi</div>
+          <button class="btn" onclick="addToCart(${p.id})">Add to Cart</button>
+          <button class="btn btn-del" onclick="deleteProduct(${p.id})">Delete Product</button>
+        </div>
+      `).join("");
+    }
+
+    function addToCart(id) {
+      const item = products.find(p => p.id === id);
+      if (item) {
+        cart.push(item);
+        updateCartUI();
+      }
+    }
+
+    function clearCart() {
+      cart = [];
+      document.getElementById("orderMsg").textContent = "";
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const total = cart.reduce((sum, item) => sum + item.price, 0);
+      document.getElementById("cartTitle").textContent = `Shopping Cart (${cart.length} item${cart.length === 1 ? "" : "s"})`;
+      document.getElementById("cartItems").textContent = cart.length
+        ? cart.map(i => `${i.name} [${i.spec}] (${i.price} Pi)`).join(", ")
+        : "Your cart is empty.";
+      document.getElementById("cartTotal").textContent = `Total: ${total.toFixed(2)} Pi`;
+    }
+
+    function proceedToOrder() {
+      if (cart.length === 0) {
+        document.getElementById("orderMsg").textContent = "Please add at least one item to your cart first.";
+        return;
+      }
+      const total = cart.reduce((sum, item) => sum + item.price, 0).toFixed(2);
+      document.getElementById("orderMsg").textContent =
+        `Order summary ready (${total} Pi). Next step: connect server payment approval for live Pi Testnet payments.`;
+    }
+
+    async function connectPiWallet() {
+      const statusEl = document.getElementById("walletStatus");
+      try {
+        Pi.init({ version: "2.0", sandbox: true });
+        const auth = await Pi.authenticate(["username", "payments"], function(payment) {});
+        statusEl.textContent = "Connected: @" + auth.user.username;
+      } catch (err) {
+        statusEl.textContent = "Open in Pi Browser to connect wallet.";
+      }
+    }
+
+    renderFilters();
+    renderProducts();
+  </script>
+</body>
+</html>
